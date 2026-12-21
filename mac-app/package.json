@@ -1,6 +1,6 @@
 {
   "name": "droidlink-mac",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Apple-style Continuity & Phone Mirroring for Android + MacBook",
   "main": "src/main.js",
   "scripts": {
@@ -20,6 +20,10 @@
       "target": [
         "dmg"
       ]
+    },
+    "dmg": {
+      "icon": "assets/icon.png",
+      "title": "DroidLink ${version}"
     }
   },
   "dependencies": {

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="mac-app/assets/icon.png" width="128" height="128" alt="DroidLink Logo" />
+</p>
+
 # DroidLink — Apple-Style Continuity for Android + MacBook
 
 DroidLink connects your **Android phone** and **MacBook** into a unified ecosystem inspired by macOS **iPhone Mirroring** and **Continuity**:

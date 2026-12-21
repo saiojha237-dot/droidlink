@@ -44,6 +44,9 @@ function startClipboardSync() {
 }
 
 app.whenReady().then(() => {
+  if (process.platform === 'darwin' && app.dock) {
+    app.dock.setIcon(path.join(__dirname, '../assets/icon.png'));
+  }
   const { ip, port } = bridge.start();
   createWindow();
   startClipboardSync();

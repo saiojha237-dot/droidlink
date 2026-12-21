@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DroidLink — Android + MacBook Continuity</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- macOS style draggable titlebar -->
+    <header class="titlebar">
+      <div class="titlebar-left">
+        <div class="traffic-spacer"></div>
+        <div class="brand">
+          <img src="logo.png" class="brand-logo" alt="DroidLink" />
+          <span class="brand-name">DroidLink</span>
+          <span class="brand-tag">Continuity</span>
+        </div>
+      </div>
+
+      <div class="titlebar-center">
+        <div class="status-pill" id="connectionPill">
+          <span class="pulse-dot offline" id="statusDot"></span>
+          <span id="statusText">Waiting for Android</span>
+          <span class="divider">•</span>
+          <span id="batteryText">--%</span>
+        </div>
+      </div>
+
+      <div class="titlebar-right">
+        <button class="pill-btn" id="demoToggleBtn" title="Toggle Interactive Demo Mode">
+          ✨ Demo Mode: <strong id="demoStateLabel">ON</strong>
+        </button>
+        <button class="pill-btn primary" id="mirrorBtn">
+          ▶ Mirror Phone
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <!-- LEFT: iPhone-Mirroring-style Phone Frame -->
+      <section class="mirror-column">
+        <div class="phone-bezel">
+          <div class="phone-speaker"></div>
+          <div class="phone-screen" id="phoneScreen">
+            <!-- Status Bar -->
+            <div class="android-statusbar">
+              <span id="phoneClock">9:41</span>
+              <div class="android-notch"></div>
+              <span class="android-icons">5G ▾ <span id="phoneBattery">88%</span></span>
+            </div>
+
+            <!-- Live Fallback Frame (when streaming JPEG over WS) -->
+            <img id="liveStreamImg" class="live-stream hidden" alt="Live Android Screen" />
+
+            <!-- Interactive Home / App View (Demo & Quick Control) -->
+            <div class="android-home" id="androidHome">
+              <div class="widget-weather">
+                <div class="weather-temp">24°</div>
+                <div class="weather-meta">
+                  <div class="weather-city">Continuity Active</div>
+                  <div class="weather-desc" id="homeSubstatus">Tap an app or mirror real screen</div>
+                </div>
+              </div>
+
+              <div class="app-grid">
+                <button class="app-icon" data-app="Messages">
+                  <div class="icon-box msg">💬</div>
+                  <span>Messages</span>
+                </button>
+                <button class="app-icon" data-app="WhatsApp">
+                  <div class="icon-box wa">📱</div>
+                  <span>WhatsApp</span>
+                </button>
+                <button class="app-icon" data-app="Telegram">
+                  <div class="icon-box tg">✈️</div>
+                  <span>Telegram</span>
+                </button>
+                <button class="app-icon" data-app="Chrome">
+                  <div class="icon-box cr">🌐</div>
+                  <span>Chrome</span>
+                </button>
+                <button class="app-icon" data-app="Photos">
+                  <div class="icon-box ph">🖼️</div>
+                  <span>Photos</span>
+                </button>
+                <button class="app-icon" data-app="Spotify">
+                  <div class="icon-box sp">🎵</div>
+                  <span>Spotify</span>
+                </button>
+                <button class="app-icon" data-app="Camera">
+                  <div class="icon-box cam">📷</div>
+                  <span>Camera</span>
+                </button>
+                <button class="app-icon" data-app="Settings">
+                  <div class="icon-box set">⚙️</div>
+                  <span>Settings</span>
+                </button>
+              </div>
+
+              <!-- In-phone toast / active app overlay -->
+              <div class="phone-app-overlay hidden" id="phoneAppOverlay">
+                <div class="overlay-header">
+                  <span id="overlayAppTitle">App</span>
+                  <button class="overlay-close" id="overlayCloseBtn">✕</button>
+                </div>
+                <div class="overlay-body" id="overlayAppBody"></div>
+              </div>
+            </div>
+
+            <!-- Android Gesture Bar -->
+            <div class="android-navbar">
+              <button class="nav-btn" id="btnBack" title="Back">◁</button>
+              <button class="nav-btn home-pill" id="btnHome" title="Home"></button>
+              <button class="nav-btn" id="btnRecents" title="Recents">▢</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hardware & Continuity Quick Controls -->
+        <div class="phone-controls">
+          <button class="ctrl-btn" id="btnVolDown" title="Volume Down">🔉</button>
+          <button class="ctrl-btn" id="btnVolUp" title="Volume Up">🔊</button>
+          <button class="ctrl-btn" id="btnPower" title="Wake / Sleep">⏻</button>
+          <button class="ctrl-btn" id="btnDropFile" title="Send File to Phone (AirDrop)">📤 Drop File</button>
+        </div>
+      </section>
+
+      <!-- RIGHT: Continuity Hub (Chats, Clipboard, Pairing) -->
+      <section class="hub-column">
+        <nav class="hub-tabs">
+          <button class="tab-btn active" data-tab="chats">
+            💬 Chats & Notifications <span class="badge" id="unreadBadge">3</span>
+          </button>
+          <button class="tab-btn" data-tab="clipboard">
+            📋 Universal Clipboard
+          </button>
+          <button class="tab-btn" data-tab="pairing">
+            🔗 Pair & Screen Mirror
+          </button>
+        </nav>
+
+        <!-- TAB 1: CHATS -->
+        <div class="tab-panel active" id="tab-chats">
+          <div class="chats-layout">
+            <aside class="chat-list" id="chatList"></aside>
+            <div class="chat-thread">
+              <div class="thread-header">
+                <div>
+                  <h3 id="activeChatName">Select a conversation</h3>
+                  <span class="thread-app" id="activeChatApp">Synced from Android notifications</span>
+                </div>
+                <button class="pill-btn small" id="simulateMsgBtn">+ Simulate Chat</button>
+              </div>
+              <div class="thread-messages" id="threadMessages"></div>
+              <form class="thread-reply" id="replyForm">
+                <input
+                  type="text"
+                  id="replyInput"
+                  placeholder="Reply from MacBook (sent via Android RemoteInput)..."
+                  autocomplete="off"
+                />
+                <button type="submit" class="send-btn">Send ↑</button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: UNIVERSAL CLIPBOARD -->
+        <div class="tab-panel" id="tab-clipboard">
+          <div class="card">
+            <h3>Universal Clipboard</h3>
+            <p class="muted">
+              Anything you copy on your MacBook is automatically pushed to your Android phone, and vice versa.
+            </p>
+            <div class="clipboard-compose">
+              <textarea id="clipboardInput" rows="3" placeholder="Type or paste text to push to Android clipboard..."></textarea>
+              <button class="pill-btn primary" id="pushClipboardBtn">Push to Phone</button>
+            </div>
+            <div class="clipboard-history" id="clipboardHistory"></div>
+          </div>
+        </div>
+
+        <!-- TAB 3: PAIRING & SCRCPY -->
+        <div class="tab-panel" id="tab-pairing">
+          <div class="pairing-grid">
+            <div class="card qr-card">
+              <h3>1. Pair Android Companion</h3>
+              <p class="muted">Scan with the DroidLink Android app on the same Wi-Fi network.</p>
+              <div class="qr-box">
+                <img id="qrImage" alt="Pairing QR Code" />
+              </div>
+              <code class="uri-pill" id="pairingUri">ws://localhost:8765</code>
+            </div>
+
+            <div class="card">
+              <h3>2. Screen Mirroring (ADB / scrcpy)</h3>
+              <p class="muted">
+                Uses <strong>scrcpy</strong> for 60fps low-latency mirroring and mouse/keyboard control like iPhone Mirroring.
+              </p>
+              <div class="dep-list" id="depList"></div>
+
+              <div class="wifi-adb-box">
+                <input type="text" id="wifiIpInput" placeholder="Phone IP (e.g. 192.168.1.42)" />
+                <button class="pill-btn" id="connectWifiBtn">Connect Wi-Fi ADB</button>
+              </div>
+
+              <div class="device-list" id="adbDeviceList"></div>
+              <button class="pill-btn small" id="refreshDevicesBtn">↻ Refresh ADB Devices</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

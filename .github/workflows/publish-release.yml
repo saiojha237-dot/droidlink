@@ -1,0 +1,55 @@
+name: Publish Release from Built Artifacts
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: 'Workflow run ID containing DroidLink-macOS-DMG and DroidLink-Android-APK'
+        required: true
+        default: '50827777479'
+      tag:
+        description: 'Release tag'
+        required: true
+        default: 'v1.0.0'
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download macOS DMG artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: DroidLink-macOS-DMG
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: release-assets
+
+      - name: Download Android APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: DroidLink-Android-APK
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: release-assets
+
+      - name: Prepare assets
+        run: |
+          if [ -f release-assets/app-debug.apk ]; then
+            mv release-assets/app-debug.apk release-assets/DroidLink-Android.apk
+          fi
+          ls -lh release-assets/
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ inputs.tag }}"
+          gh release create "$TAG" release-assets/* \
+            --repo "${{ github.repository }}" \
+            --title "DroidLink $TAG" \
+            --notes "DroidLink $TAG — Apple-style Continuity & Phone Mirroring for Android + MacBook. Includes macOS .dmg and Android .apk with the DroidLink app logo." \
+            || gh release upload "$TAG" release-assets/* --repo "${{ github.repository }}" --clobber

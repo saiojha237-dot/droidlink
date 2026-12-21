@@ -1,9 +1,13 @@
-name: Build DroidLink (DMG & APK)
+name: Build & Release DroidLink (DMG & APK)
 
 on:
   push:
     branches: [ main ]
+    tags: [ 'v*' ]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-mac-dmg:
@@ -34,7 +38,32 @@ jobs:
       - name: Build Android APK
         working-directory: android-app
         run: gradle assembleDebug --no-daemon
+      - name: Rename APK
+        run: cp android-app/app/build/outputs/apk/debug/app-debug.apk DroidLink-Android.apk
       - uses: actions/upload-artifact@v4
         with:
           name: DroidLink-Android-APK
-          path: android-app/app/build/outputs/apk/debug/*.apk
+          path: DroidLink-Android.apk
+
+  release:
+    needs: [build-mac-dmg, build-android-apk]
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$TAG" != v* ]]; then
+            TAG="v1.0.0"
+          fi
+          gh release create "$TAG" release-assets/* \
+            --repo "${{ github.repository }}" \
+            --title "DroidLink $TAG" \
+            --notes "DroidLink $TAG — Apple-style Continuity & Phone Mirroring for Android + MacBook. Includes macOS .dmg and Android .apk." \
+            || gh release upload "$TAG" release-assets/* --repo "${{ github.repository }}" --clobber
